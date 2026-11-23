@@ -35,7 +35,7 @@ python -m csvguard examples/contacts.csv
 Or read from standard input:
 
 ```bash
-printf 'name,note\\nAda,"likes, tea"\\n' | python -m csvguard --compact
+printf 'name,note\nAda,"likes, tea"\n' | python -m csvguard --compact
 ```
 
 Malformed quoting returns exit status 2 and a line/column message on standard

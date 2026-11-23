@@ -1,0 +1,96 @@
+{
+  "description": "Drafted test inputs from the prompt in seed_prompt.md. Kept cases are run as examples and checked against the written parser rules. Rejected cases remain here to make review decisions auditable.",
+  "seeds": [
+    {
+      "name": "quoted comma",
+      "input": "name,note\nAda,\"blue, green\"\n",
+      "expected": [["name", "note"], ["Ada", "blue, green"]],
+      "decision": "kept",
+      "review": "A comma inside a quoted field is data."
+    },
+    {
+      "name": "doubled quote",
+      "input": "id,quote\n1,\"She said \"\"go\"\"\"\n",
+      "expected": [["id", "quote"], ["1", "She said \"go\""]],
+      "decision": "kept",
+      "review": "A doubled quote decodes to one quote."
+    },
+    {
+      "name": "CRLF records",
+      "input": "a,b\r\n1,2\r\n",
+      "expected": [["a", "b"], ["1", "2"]],
+      "decision": "kept",
+      "review": "CRLF is treated as one record separator."
+    },
+    {
+      "name": "trailing empty cell",
+      "input": "a,b\n1,\n",
+      "expected": [["a", "b"], ["1", ""]],
+      "decision": "kept",
+      "review": "The final comma creates an empty second cell."
+    },
+    {
+      "name": "empty cells around delimiter",
+      "input": ",x\n,y\n",
+      "expected": [["", "x"], ["", "y"]],
+      "decision": "kept",
+      "review": "Leading empty cells are retained."
+    },
+    {
+      "name": "quoted embedded LF",
+      "input": "\"multi\nline\",x\n",
+      "expected": [["multi\nline", "x"]],
+      "decision": "kept",
+      "review": "A line feed inside quotes stays in the value."
+    },
+    {
+      "name": "all-empty row",
+      "input": ",,\n",
+      "expected": [["", "", ""]],
+      "decision": "kept",
+      "review": "Adjacent separators create distinct empty cells."
+    },
+    {
+      "name": "Unicode content",
+      "input": "şehir,not\nİzmir,çağrı\n",
+      "expected": [["şehir", "not"], ["İzmir", "çağrı"]],
+      "decision": "kept",
+      "review": "Unicode code points are preserved without normalization."
+    },
+    {
+      "name": "quoted empty value",
+      "input": "\"\"",
+      "expected": [[""]],
+      "decision": "kept",
+      "review": "A quoted empty field is one cell, unlike empty input."
+    },
+    {
+      "name": "no final record separator",
+      "input": "last,value",
+      "expected": [["last", "value"]],
+      "decision": "kept",
+      "review": "End of input terminates the last record."
+    },
+    {
+      "name": "blank physical line",
+      "input": "\n",
+      "expected": [[""]],
+      "decision": "kept",
+      "review": "The specified blank-line rule produces a one-cell row."
+    },
+    {
+      "name": "quote inside unquoted text",
+      "input": "a\"b,c",
+      "expected": [["a\"b", "c"]],
+      "decision": "rejected",
+      "review": "The generated expectation treated a quote as ordinary text. The parser requirement only permits a quote at the beginning of a quoted field, so this must raise CSVParseError."
+    },
+    {
+      "name": "text after closing quote",
+      "input": "\"value\" tail,next",
+      "expected": [["value tail", "next"]],
+      "decision": "rejected",
+      "review": "This expectation silently absorbed text after the closing quote. The strict grammar rejects that character instead of trimming or merging it."
+    }
+  ]
+}
