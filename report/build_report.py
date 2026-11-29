@@ -556,7 +556,11 @@ table("AI tools used", ["Tool", "What you used it for", "How you checked the res
     ["Claude Opus 5.5 (Claude Code)", "Round-2 seed inputs (28 candidates); repository review; CLI defect fixes; restructuring tests by technique; fuzzing strategies, oracles and mutation tool; drafting documentation and this report",
      "Seeds reviewed like round 1 (1 rejected); code checked by running the suite, coverage, mutation analysis and by reading it line by line; report numbers generated from the repository"],
 ], [3.3, 6.3, 6.3], font=9)
-para("I confirm that I can explain every part of this submission. Signature: ______________________")
+para("I confirm that I can explain every part of this submission.", after=60)
+sig = doc.add_paragraph()
+sig.add_run("Signature: ")
+sig.add_run().add_picture(str(FIG / "signature.png"), height=Cm(1.5))
+para("Sidar Ürey, 124200062")
 
 doc.save(OUT)
 print("wrote", OUT)
