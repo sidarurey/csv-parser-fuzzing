@@ -468,7 +468,10 @@ para("**Where it misled me.** The first mutation run (iteration 1) showed that a
      "(wrong column after a leading comma) survived every hand-written unit test and was caught only by the fuzzer's "
      "location oracle, so I added two boundary cases. Two mutants (M04, M08) remain invisible to every fuzzer: stdlib csv "
      "accepts a quote inside an unquoted cell, so the reference oracle is blind there, and the location oracle only checks "
-     "bounds, not the exact line. Only the unit tests kill them. M20 is an equivalent mutant.")
+     "bounds, not the exact line. Only the unit tests kill them. M20 is an equivalent mutant. Finally, the first CI run on Python 3.10 failed "
+     "3 fuzz properties although csvguard was right: in 3.10 `csv.reader` rejects NUL and `csv.writer` leaves a lone CR "
+     "unquoted. The *reference oracle itself* changes between Python versions, so the round trip now uses a small "
+     "version-independent writer (`oracles.to_csv`) and the NUL case is documented as deviation 3.")
 para("**What I would not trust the AI to do without a human.** (1) Decide expected results: 3 of 41 were wrong and all three "
      "looked plausible. (2) Judge whether the fuzzing is good enough: the quality of a fuzzer is limited by its oracle, and only "
      "mutation analysis revealed the blind spots. The LLM is useful for *ideas* (U+2028, typographic quotes, NUL, BOM were not "

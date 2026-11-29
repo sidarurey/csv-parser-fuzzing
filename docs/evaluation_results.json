@@ -251,9 +251,9 @@
       "unit_tests_kill": true,
       "strategies": {
         "random_text": {
-          "kills": 1,
+          "kills": 0,
           "runs": 5,
-          "median_examples_to_kill": 56
+          "median_examples_to_kill": null
         },
         "csv_alphabet": {
           "kills": 5,

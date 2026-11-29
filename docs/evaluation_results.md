@@ -14,7 +14,7 @@ Cell format: campaigns that killed the mutant / campaigns run (median examples u
 | M07 | QUOTED: CRLF inside quotes loses the LF | killed | 0/5 | 5/5 (79) | 5/5 (25) | 5/5 (60) |
 | M08 | QUOTED: CRLF inside quotes not counted as a line | killed | 0/5 | 0/5 | 0/5 | 0/5 |
 | M09 | AFTER_QUOTE: text after closing quote accepted | killed | 0/5 | 5/5 (28) | 5/5 (14) | 5/5 (12) |
-| M10 | EOF: empty unterminated quote accepted | killed | 1/5 (56) | 5/5 (15) | 5/5 (24) | 5/5 (53) |
+| M10 | EOF: empty unterminated quote accepted | killed | 0/5 | 5/5 (15) | 5/5 (24) | 5/5 (53) |
 | M11 | EOF: final record kept only if row/field non-empty | killed | 0/5 | 5/5 (5) | 5/5 (15) | 5/5 (47) |
 | M12 | empty input returns one empty row | killed | 5/5 (1) | 5/5 (1) | 0/5 | 5/5 (67) |
 | M13 | START: comma advances column by 2 | killed | 0/5 | 2/5 (65) | 0/5 | 3/5 (217) |
@@ -31,7 +31,7 @@ Cell format: campaigns that killed the mutant / campaigns run (median examples u
 | Strategy | Mutants killed in at least one campaign | Mutants killed in every campaign | Kill rate over all campaigns |
 |---|---|---|---|
 | unit + state-transition tests (no AI) | 19/20 | 19/20 | - |
-| random_text | 7/20 | 5/20 | 27% |
+| random_text | 6/20 | 5/20 | 26% |
 | csv_alphabet | 17/20 | 15/20 | 80% |
 | seeds_only | 15/20 | 15/20 | 75% |
 | llm_seeded | 17/20 | 16/20 | 83% |

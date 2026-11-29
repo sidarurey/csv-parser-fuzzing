@@ -38,7 +38,7 @@ round-2 seeds disagree with `csv` because of the two documented deviations.
 
 | Input strategy | Uses AI? | Mutants killed (any campaign) | Killed in every campaign | Kill rate over 100 campaigns |
 |---|---|---|---|---|
-| `random_text` (Hypothesis `st.text`) | no | 7/20 | 5/20 | 27 % |
+| `random_text` (Hypothesis `st.text`) | no | 6/20 | 5/20 | 26 % |
 | `csv_alphabet` (hand-picked CSV characters) | no | 17/20 | 15/20 | 80 % |
 | `seeds_only` (LLM seeds, unmutated) | yes | 15/20 | 15/20 | 75 % |
 | **`llm_seeded`** (LLM seeds + mutation) | **yes** | **17/20** | **16/20** | **83 %** |
@@ -49,7 +49,7 @@ Full per-mutant table: `evaluation_results.md` (iteration 2) and
 
 **Where the AI helped.**
 - Against the realistic baseline of plain random text the LLM-seeded fuzzer
-  kills 3x as many mutants (83 % vs 27 % kill rate). Random Unicode text
+  kills 3x as many mutants (83 % vs 26 % kill rate). Random Unicode text
   almost never contains a quote followed by a comma or a CRLF, so it cannot
   reach most of the state machine.
 - On mutants that need a *structured* input, seeds are found very quickly:
@@ -78,6 +78,7 @@ oracle and in my hand-written tests:
 | Unit-test gap: a wrong column after a leading comma (M13) survived all hand-written tests; only fuzzers caught it (via the location oracle). | iteration 1: unit tests "survived" | Two boundary cases added (`R7-column-after-leading-comma`, `R7-column-after-empty-cell`). |
 | M04 (quote inside unquoted cell accepted) is invisible to every fuzzer because the reference oracle (stdlib `csv`) is lenient in exactly this case. | 0/5 in both iterations | Not fixable with this oracle; covered by unit tests T07 and EP class. Documented limitation. |
 | M08 (wrong line number after a quoted CRLF) is invisible to fuzzers: the location oracle only checks bounds. | 0/5 | Covered by boundary test `R7-line-count-after-quoted-CRLF`. |
+| The reference oracle depends on the Python version: on 3.10 (first CI run) `csv.reader` rejects NUL and `csv.writer` leaves a lone CR unquoted, so F2, F3 and F6 failed although csvguard was right. | CI run on 3.10: 3 failed, 134 passed | Round trip now uses a version-independent writer (`oracles.to_csv`); the NUL difference is documented deviation 3. One random-text kill (M10) disappeared, because it came from the stdlib writer quirk, not from csvguard. |
 | M20 survives everything. | 0/5 + unit | Equivalent mutant: `record_started` is redundant when the cell is non-empty (field or state already trigger the final record). |
 
 ## 4. What I would not trust the AI to do without a human

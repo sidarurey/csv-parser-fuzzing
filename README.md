@@ -96,7 +96,7 @@ report/            course report (DOCX and PDF)
 | Tests (unit / integration / fuzz) | 114 / 17 / 6 = 137, all passing |
 | Branch coverage | parser.py 100 %, CLI 94 % (only the `__main__` guard is unmeasured) |
 | LLM seed candidates | 41 (38 kept, 3 rejected: wrong expectations) |
-| Mutants killed: unit tests / random fuzz / CSV-alphabet fuzz / LLM-seeded fuzz | 19 / 7 / 17 / 17 of 20 |
+| Mutants killed: unit tests / random fuzz / CSV-alphabet fuzz / LLM-seeded fuzz | 19 / 6 / 17 / 17 of 20 |
 | Defects found and fixed | 2 in the CLI (stdin BOM kept; invalid UTF-8 on stdin silently replaced) |
 
 See `docs/evaluation.md` for where the AI helped and where it did not.

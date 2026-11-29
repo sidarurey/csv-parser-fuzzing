@@ -51,7 +51,7 @@ def test_F2_differential_against_stdlib_csv(source):
 @given(source=FUZZ_INPUTS)
 @with_seed_examples
 def test_F3_round_trip_through_csv_writer(source):
-    """R2/R3: rows written back by csv.writer parse to the same rows."""
+    """R2/R3: rows serialized again (oracles.to_csv) parse to the same rows."""
     oracles.check_round_trip(parse_csv, source)
 
 
@@ -71,9 +71,10 @@ def test_F5_error_location_lies_inside_the_input(source):
 
 @given(rows=csv_tables())
 def test_F6_generated_tables_round_trip_like_stdlib(rows):
-    """R1-R3: any table serialized by csv.writer is parsed back exactly."""
-    buffer = io.StringIO(newline="")
-    csv.writer(buffer, lineterminator="\n").writerows(rows)
-    source = buffer.getvalue()
+    """R1-R3: any table serialized by the rules is parsed back exactly, and the
+    stdlib reader agrees (except on NUL under Python 3.10, deviation 3)."""
+    source = oracles.to_csv(rows)
     assert parse_csv(source) == rows
-    assert list(csv.reader(io.StringIO(source, newline=""), strict=True)) == rows
+    if oracles.STDLIB_READS_NUL or "\x00" not in source:
+        stdlib_rows = list(csv.reader(io.StringIO(source, newline=""), strict=True))
+        assert [r if r != [] else [""] for r in stdlib_rows] == rows

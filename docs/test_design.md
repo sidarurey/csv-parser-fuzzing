@@ -107,7 +107,7 @@ were fixed in `csvguard/__main__.py` (see the report, section 7).
 | Id | Oracle | Requirement |
 |---|---|---|
 | F1 | only `CSVParseError`; rows are non-empty lists of `str` | R7, R8 |
-| F2 | differential: same result as `csv.reader(strict=True)` except 2 documented deviations | R1–R4, R7 |
+| F2 | differential: same result as `csv.reader(strict=True)` except the documented deviations (3 on Python 3.10) | R1–R4, R7 |
 | F3 | round trip: `csv.writer` output of the rows parses to the same rows | R2, R3 |
 | F4 | metamorphic: appending one LF to accepted input changes nothing | R6 |
 | F5 | error location is inside the input | R7 |

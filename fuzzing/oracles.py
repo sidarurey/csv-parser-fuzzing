@@ -4,7 +4,7 @@ A fuzzer without an oracle can only find crashes. These checks let random
 and LLM-seeded inputs find *wrong answers* as well:
 
 * differential oracle -- Python's standard ``csv`` module (strict=True)
-* round-trip oracle   -- write the parsed rows with ``csv.writer`` and parse again
+* round-trip oracle   -- serialize the parsed rows (``to_csv``) and parse again
 * metamorphic oracle  -- appending one final LF must not change the result
 * location oracle     -- error positions must lie inside the input
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import sys
 from typing import Callable
 
 from csvguard import CSVParseError
@@ -24,7 +25,29 @@ ParseFn = Callable[[str], list]
 KNOWN_DEVIATIONS = (
     "csv.reader returns [] for a blank line; csvguard returns [''] (R6).",
     "csv.reader accepts a quote inside an unquoted cell; csvguard rejects it (R7).",
+    "Python 3.10 only: csv.reader rejects NUL ('line contains NUL'); csvguard treats it as data (R5).",
 )
+
+# The stdlib module itself changes between versions (found by CI on 3.10):
+# NUL support in csv.reader arrived in 3.11, and csv.writer only quotes a lone
+# CR (when lineterminator is LF) from 3.12. So the round-trip oracle uses the
+# small, version-independent writer below instead of csv.writer.
+STDLIB_READS_NUL = sys.version_info >= (3, 11)
+
+
+def to_csv(rows: list[list[str]]) -> str:
+    """Serialize rows by the written rules: quote any cell that contains a
+    comma, quote, CR or LF (and the empty cell of a one-cell row, so it is not
+    read back as a blank line), double the quotes, end each record with LF."""
+    lines = []
+    for row in rows:
+        cells = []
+        for cell in row:
+            if any(ch in cell for ch in ',"\r\n') or (cell == "" and len(row) == 1):
+                cell = '"' + cell.replace('"', '""') + '"'
+            cells.append(cell)
+        lines.append(",".join(cells) + "\n")
+    return "".join(lines)
 
 
 def _run(parse: ParseFn, text: str):
@@ -66,6 +89,8 @@ def check_differential(parse: ParseFn, text: str) -> None:
     ref, theirs = stdlib_reference(text)
     if ours == "error" and "quote inside an unquoted field" in str(mine):
         return  # known deviation 2
+    if ours == "ok" and ref == "error" and not STDLIB_READS_NUL and "\x00" in text:
+        return  # known deviation 3 (Python 3.10 csv.reader)
     assert ours == ref, f"csvguard={ours} stdlib={ref} for {text!r}"
     if ours == "ok":
         assert _same_rows(mine, theirs), f"csvguard={mine!r} stdlib={theirs!r} for {text!r}"
@@ -75,9 +100,7 @@ def check_round_trip(parse: ParseFn, text: str) -> None:
     status, rows = _run(parse, text)
     if status != "ok" or not rows:
         return
-    buffer = io.StringIO(newline="")
-    csv.writer(buffer, lineterminator="\n").writerows(rows)
-    assert parse(buffer.getvalue()) == rows
+    assert parse(to_csv(rows)) == rows
 
 
 def check_final_newline_is_neutral(parse: ParseFn, text: str) -> None:
