@@ -170,6 +170,8 @@ def table(title, headers, rows, widths_cm, font=9.5):
             tcPr.append(mar)
             p = cell.paragraphs[0]
             spacing(p, before=0, after=0)
+            if len(rows) <= 12 and r < len(rows):
+                p.paragraph_format.keep_with_next = True  # keep short tables on one page
             if r == 0:
                 shd = OxmlElement("w:shd"); shd.set(qn("w:val"), "clear"); shd.set(qn("w:color"), "auto"); shd.set(qn("w:fill"), NAVY)
                 tcPr.append(shd)
@@ -333,10 +335,10 @@ bullet("**Structure.** `csvguard/` is the application. `tests/` contains one fil
        "mutation analysis. Test data lives next to the tests as parametrize tables; the only data file is the seed corpus.")
 bullet("**Independence and determinism.** Tests share no state; CLI tests use `tmp_path` and a fresh subprocess with "
        "`LC_ALL=C`. Hypothesis runs with `derandomize=True` and no example database, so every run gives the same "
-       "result. The suite was run three times in a row and once on a fresh Python 3.12 environment: 137 passed each time.")
+       "result. The suite was run three times in a row and once on a fresh Python 3.12 environment: 148 passed each time; CI is green on Python 3.10 to 3.14.")
 bullet("**Locators.** There is no user interface, so no UI locators are used.")
 para("How to run (repeated from the README; fresh install and run took 7 seconds):")
-code("python -m venv .venv && source .venv/bin/activate\npython -m pip install -r requirements.txt\npytest                                  # 137 passed\npython tools/evaluate.py                # mutation analysis (about 25 s)")
+code("python -m venv .venv && source .venv/bin/activate\npython -m pip install -r requirements.txt\npytest                                  # 148 passed\npython tools/evaluate.py                # hand-written mutants (about 25 s)\npython tools/run_mutmut.py              # 245 mutmut mutants (about 4 min)")
 
 # ----------------------------------------------------------------- 5
 n_r1 = sum(1 for s in seeds if s.get("round") == 1)
@@ -362,10 +364,10 @@ bullet(f"**Review.** `ai/review_seeds.py` compares, for each candidate, the LLM'
        f"{n_kept} kept, {n_rej} rejected. `tests/test_seed_corpus.py` turns every decision into a test.")
 bullet("**Integration into fuzzing.** Kept seeds are used twice: every seed is attached as an exact Hypothesis "
        "`@example`, and the `llm_seeded` strategy takes a random seed and applies 0 to 4 mutations (insert, delete, "
-       "replace, duplicate a slice, splice with another seed) using CSV-special tokens. Six properties (F1 to F6) run "
+       "replace, duplicate a slice, splice with another seed) using CSV-special tokens. Nine properties (F1 to F9) run "
        "on these inputs: no unexpected exception, **differential** comparison with `csv.reader(strict=True)`, "
        "**round trip** through `csv.writer`, a **metamorphic** relation (one extra final LF changes nothing), "
-       "error location inside the input, and generated tables that must survive write-then-parse.")
+       "error location inside the input, generated tables that must survive write-then-parse, and three properties added after the mutmut run (F7 to F9, section 6.3).")
 def show(s):
     """Python-style escapes for invisible characters only; quotes stay readable."""
     out = []
@@ -476,22 +478,49 @@ para("**What I would not trust the AI to do without a human.** (1) Decide expect
      "looked plausible. (2) Judge whether the fuzzing is good enough: the quality of a fuzzer is limited by its oracle, and only "
      "mutation analysis revealed the blind spots. The LLM is useful for *ideas* (U+2028, typographic quotes, NUL, BOM were not "
      "in my own tests), but not as an oracle.")
-para("**Threats to validity.** The 20 mutants were written by hand by the same person who wrote the tests (mutmut was not "
-     "used because of Python 3.15 compatibility on my machine). The round-2 model could see the parser source, so its 4 % error "
+h3("6.3 Tool-generated mutants (mutmut)")
+mm = json.loads((ROOT / "docs" / "mutmut_results.json").read_text(encoding="utf-8"))
+def mm_row(sel):
+    from collections import Counter
+    c = Counter(mm["runs"][sel].values())
+    det = c["killed"] + c["timeout"]
+    return [str(c["killed"]), str(c["timeout"]), str(c["survived"]), f"{det}/{mm['mutants']} ({100 * det / mm['mutants']:.1f} %)"]
+table("mutmut: every mutant mutmut can generate for parser.py, three test selections (docs/mutmut_results.md)",
+      ["Test selection", "Killed", "Timeout", "Survived", "Detected (score)"], [
+    ["Unit tests only (no AI)"] + mm_row("unit"),
+    ["Fuzz tests only (LLM-seeded + random)"] + mm_row("fuzz"),
+    ["Whole suite"] + mm_row("all"),
+], [5.6, 1.8, 1.8, 2.0, 4.7], font=9)
+para("The 20 hand-written mutants above may reflect faults I already had in mind, so I also let mutmut generate every "
+     f"mutant it can ({mm['mutants']}). All 14 survivors of the whole suite are **equivalent**: 9 change the variable "
+     "`record_started` and 3 the condition that uses it (the variable is redundant, so mutation testing also exposed dead "
+     "logic), one sets `state = None` (the `else` branch then acts like AFTER_QUOTE) and one removes the empty-input "
+     "shortcut, which changes nothing. So **every non-equivalent mutant (231/231) is detected**. 194 mutants are found by "
+     "both unit and fuzz tests, 30 only by the unit tests and **7 only by the fuzz tests**: fuzzing is weaker than the "
+     "designed tests on its own (82 % vs 91 %) but not redundant.")
+para("The first mutmut run was more humbling: 26 survivors, 12 of them real gaps. 4 changed an error message and survived "
+     "because `pytest.raises(match=...)` performs a regex *search*, so `\"XXquote inside an unquoted fieldXX\"` still "
+     "matched; the tests now compare the whole message. 2 turned the letter X into a record separator inside quotes or after "
+     "a closing quote, and 6 broke line or column counting in branches that no location test reached. I added 8 boundary "
+     "cases and three properties: F7 (plain text is one cell), F8 (the error position after any quoted content, computed "
+     "independently from the input) and F9 (any character after a closing quote is an error). Mutation analysis, not the "
+     "green test run, was what showed these weaknesses.")
+para("**Threats to validity.** The comparison of input strategies (section 6.2) uses only the 20 hand-written mutants; the "
+     "mutmut run removes that bias for the suite score but not for the strategy ranking. The round-2 model could see the parser source, so its 4 % error "
      "rate is probably optimistic. Five campaigns per cell is small, but the ranking (random far below seeds-only, below CSV "
      "alphabet ≈ LLM-seeded) was the same in both iterations.")
 
 # ----------------------------------------------------------------- 7
 h2("7. Results")
 table("Tests per level (pytest -m <marker>)", ["Level", "Files", "Tests", "Result"], [
-    ["Unit", "test_parser.py, test_state_transitions.py, test_seed_corpus.py", "114", "114 passed"],
+    ["Unit", "test_parser.py, test_state_transitions.py, test_seed_corpus.py", "122", "122 passed"],
     ["Integration", "test_cli.py (subprocess), test_cli_inprocess.py", "17", "17 passed"],
-    ["Property / fuzz", "test_fuzz.py (6 properties × 300 examples; F1-F5 also run the 38 kept seeds)", "6", "6 passed"],
-    ["Total", "", "137", "137 passed in about 2 s"],
+    ["Property / fuzz", "test_fuzz.py (9 properties × 300 examples; F1-F5 also run the 38 kept seeds)", "9", "9 passed"],
+    ["Total", "", "148", "148 passed in about 2 s"],
 ], [2.6, 8.4, 1.4, 3.5], font=9)
 para("Branch coverage: `parser.py` 100 % (113 statements, 42 branches), CLI 94 % (the only uncovered line is the "
      "`if __name__ == \"__main__\"` guard, which runs in the subprocess tests). With the *thorough* profile "
-     "(5,000 examples per property, about 30,000 inputs) no property failed. The differential campaign in `tools/differential_campaign.py` (30,000 "
+     "(5,000 examples per each of the 9 properties, about 45,000 inputs) no property failed. The differential campaign in `tools/differential_campaign.py` (30,000 "
      "inputs over the alphabet `a b , \" \\r \\n space x`) found no difference from stdlib csv apart from the two documented ones.")
 para("**Defects found.** The parser itself had no defect that the suite could find. The CLI had two, both found by the "
      "file/stdin symmetry in the decision table (rules D4 and D8 failed on the original code) and both fixed:")
@@ -504,7 +533,7 @@ bullet("**Defect 2.** *Failure:* invalid UTF-8 on stdin (`a,\\xff`) was printed 
        "written as UTF-8 bytes so a C locale cannot break it either.")
 para("**Known limitations.** Two mutant classes (M04, M08) are only caught by example-based tests, not by fuzzing; no "
      "performance, memory or very large input tests; the stdlib csv oracle shares some assumptions with my parser, so a defect "
-     "that both have in common would not be found; mutants are hand-written rather than tool-generated.")
+     "that both have in common would not be found; the comparison of input strategies uses 20 hand-written mutants (mutmut covers only the suite score).")
 
 # ----------------------------------------------------------------- 8
 h2("8. Reflection")
@@ -514,7 +543,7 @@ para("The most useful lesson was that a fuzzer is only as good as its oracle. My
      "it with a simple hand-made alphabet made its real contribution visible (a few percentage points and faster kills on "
      "structured faults). I also learned that the LLM's errors are not random: they are *plausible conventions from other tools*, "
      "which is exactly what a human reviewer is most likely to accept without thinking.")
-para("With two more weeks I would (1) generate mutants with a tool such as mutmut or cosmic-ray to remove my own bias, "
+para("With two more weeks I would (1) repeat the strategy comparison of section 6.2 on the mutmut mutants instead of my own 20, "
      "(2) add a second, independent reference oracle (for example a grammar-based parser) to close the M04 blind spot, "
      "(3) run the seed prompt blind through an API with several models and compare their error rates, and (4) add "
      "performance tests for large files.")

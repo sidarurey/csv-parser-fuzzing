@@ -112,3 +112,8 @@ were fixed in `csvguard/__main__.py` (see the report, section 7).
 | F4 | metamorphic: appending one LF to accepted input changes nothing | R6 |
 | F5 | error location is inside the input | R7 |
 | F6 | any generated table survives write → parse | R1–R3 |
+| F7 | text without comma, quote, CR, LF is exactly one cell | R1, R4, R5 |
+| F8 | error line/column for `"<content>"x`, computed independently from the input | R2, R7 |
+| F9 | any character other than comma / separator after a closing quote is an error at column 4 | R7 |
+
+F7–F9 were added after the mutmut run showed surviving mutants (see `evaluation.md`, section 3).

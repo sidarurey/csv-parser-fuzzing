@@ -50,14 +50,18 @@ INVALID_PARTITIONS = [
 
 @pytest.mark.parametrize(("source", "message"), INVALID_PARTITIONS)
 def test_invalid_equivalence_classes_raise(source, message):
-    with pytest.raises(CSVParseError, match=message):
+    with pytest.raises(CSVParseError) as error:
         parse_csv(source)
+    # Exact text, not a regex search: mutmut showed that `match=` also
+    # accepts a changed message such as "XXquote inside an unquoted fieldXX".
+    assert str(error.value).split(" at line ")[0] == message
 
 
 @pytest.mark.parametrize("value", [None, b"a,b", 42, ["a,b"]], ids=["None", "bytes", "int", "list"])
 def test_R8_non_string_input_is_rejected_at_api_boundary(value):
-    with pytest.raises(TypeError, match="text must be a str"):
+    with pytest.raises(TypeError) as error:
         parse_csv(value)
+    assert str(error.value) == "text must be a str"
 
 
 # ---------------------------------------------------------------------------
@@ -114,15 +118,25 @@ ERROR_LOCATIONS = [
     # the start of a cell) survived every unit test in iteration 1.
     pytest.param(',"a"x', "unexpected character after a closing quote", 1, 5, id="R7-column-after-leading-comma"),
     pytest.param('a,,b"', "quote inside an unquoted field", 1, 5, id="R7-column-after-empty-cell"),
+    # Added after the mutmut run: line counting beyond line 2 and the column
+    # reset after every kind of record separator.
+    pytest.param('a\nb\nc"', "quote inside an unquoted field", 3, 2, id="R7-error-on-third-line"),
+    pytest.param('"a\n\nb"x', "unexpected character after a closing quote", 3, 3, id="R7-third-line-inside-quotes"),
+    pytest.param('"a\nb"x', "unexpected character after a closing quote", 2, 3, id="R7-line-count-after-quoted-LF"),
+    pytest.param('\n"a"x', "unexpected character after a closing quote", 2, 4, id="R7-column-reset-after-blank-line"),
+    pytest.param('"a"\nb"', "quote inside an unquoted field", 2, 2, id="R7-column-reset-after-quoted-record"),
+    pytest.param('a\r\nbc"', "quote inside an unquoted field", 2, 3, id="R7-column-reset-after-CRLF"),
+    pytest.param('ab,c"', "quote inside an unquoted field", 1, 5, id="R7-column-counts-every-char"),
+    pytest.param('"a",b"', "quote inside an unquoted field", 1, 6, id="R7-column-after-quoted-cell-and-comma"),
 ]
 
 
 @pytest.mark.parametrize(("source", "message", "line", "column"), ERROR_LOCATIONS)
 def test_error_location_boundaries(source, message, line, column):
-    with pytest.raises(CSVParseError, match=message) as error:
+    with pytest.raises(CSVParseError) as error:
         parse_csv(source)
     assert (error.value.line, error.value.column) == (line, column)
-    assert f"at line {line}, column {column}" in str(error.value)
+    assert str(error.value) == f"{message} at line {line}, column {column}"
 
 
 def test_R7_parse_error_is_a_value_error():

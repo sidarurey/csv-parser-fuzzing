@@ -9,7 +9,7 @@ digraph pipeline {
   human [label="Human\ndecision\n38 kept / 3 rejected", fillcolor="#FFF4D6"];
   corpus [label="seed_corpus.json"];
   fuzz [label="Hypothesis\nllm_seeded strategy\n(seed + mutations)"];
-  oracle [label="Oracles F1-F6\n(differential, round trip,\nmetamorphic, location)"];
+  oracle [label="Oracles F1-F9\n(differential, round trip,\nmetamorphic, location)"];
   mut [label="tools/evaluate.py\n20 mutants x 4 strategies"];
   {rank=same; rules; llm; cand;}
   {rank=same; human; review;}

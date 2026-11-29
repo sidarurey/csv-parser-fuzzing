@@ -6,9 +6,9 @@ source)*. AI element: **H, fuzzing with Hypothesis seeded by LLM-generated
 inputs**.
 
 - Application under test: `csvguard`, a small strict CSV parser (state machine) and its command-line tool.
-- 137 automated tests at three levels: unit, integration (CLI subprocess), and property/fuzz.
+- 148 automated tests at three levels: unit, integration (CLI subprocess), and property/fuzz.
 - Four test design techniques: equivalence partitioning, boundary values, state transition, decision table.
-- AI element validated with seed review and mutation analysis (20 mutants, 4 input strategies).
+- AI element validated with seed review and two mutation analyses: 20 hand-written mutants × 4 input strategies, and 245 mutmut mutants.
 
 ## Install and run (under 5 minutes)
 
@@ -21,12 +21,12 @@ python -m pip install -r requirements.txt
 pytest
 ```
 
-Expected result: `137 passed` in about 2 seconds. Useful variants:
+Expected result: `148 passed` in about 2 seconds. Useful variants:
 
 ```bash
-pytest -m unit                      # 114 unit tests (EP, BVA, state transitions, seed corpus)
+pytest -m unit                      # 122 unit tests (EP, BVA, state transitions, seed corpus)
 pytest -m integration               # 17 CLI tests
-pytest -m fuzz                      # 6 Hypothesis properties, 300 examples each
+pytest -m fuzz                      # 9 Hypothesis properties, 300 examples each
 pytest --cov --cov-report=term      # branch coverage (parser 100 %)
 HYPOTHESIS_PROFILE=thorough pytest -m fuzz   # 5,000 examples per property (~15 s)
 ```
@@ -37,6 +37,7 @@ HYPOTHESIS_PROFILE=thorough pytest -m fuzz   # 5,000 examples per property (~15 
 python ai/review_seeds.py          # LLM expectation vs rules vs stdlib csv, per seed
 python tools/evaluate.py           # mutation analysis, writes docs/evaluation_results.md (~25 s, deterministic)
 python tools/differential_campaign.py   # 30,000 inputs vs stdlib csv (~10 s)
+pip install -r requirements-dev.txt && python tools/run_mutmut.py   # 245 mutmut mutants x 3 test selections (~4 min)
 ```
 
 Rebuild the report (optional; needs `pip install -r report/requirements.txt`
@@ -79,11 +80,11 @@ tests/             test_parser.py            unit: equivalence partitions + boun
                    test_seed_corpus.py       unit: reviewed LLM seeds (kept and rejected)
                    test_cli.py               integration: decision table D1-D9, real subprocess
                    test_cli_inprocess.py     integration: same CLI in-process, for coverage
-                   test_fuzz.py              fuzz: 6 Hypothesis properties with LLM-seeded inputs
+                   test_fuzz.py              fuzz: 9 Hypothesis properties with LLM-seeded inputs
 fuzzing/           strategies.py (random, CSV alphabet, seeds, LLM-seeded mutation), oracles.py
 ai/                seed_prompt.md (prompts, models), seed_corpus.json (41 seeds + decisions),
                    review_seeds.py, review_report.md
-tools/             evaluate.py (mutation analysis), differential_campaign.py (long stdlib comparison)
+tools/             evaluate.py (hand-written mutants), run_mutmut.py (mutmut), differential_campaign.py
 docs/              requirements, test design, traceability, evaluation and raw results
 report/            course report (DOCX and PDF)
 .github/workflows/ CI: tests on Python 3.10-3.14 and ruff lint on every push
@@ -93,10 +94,11 @@ report/            course report (DOCX and PDF)
 
 | Measure | Value |
 |---|---|
-| Tests (unit / integration / fuzz) | 114 / 17 / 6 = 137, all passing |
+| Tests (unit / integration / fuzz) | 122 / 17 / 9 = 148, all passing |
 | Branch coverage | parser.py 100 %, CLI 94 % (only the `__main__` guard is unmeasured) |
 | LLM seed candidates | 41 (38 kept, 3 rejected: wrong expectations) |
-| Mutants killed: unit tests / random fuzz / CSV-alphabet fuzz / LLM-seeded fuzz | 19 / 6 / 17 / 17 of 20 |
+| Hand-written mutants killed: unit tests / random fuzz / CSV-alphabet fuzz / LLM-seeded fuzz | 19 / 6 / 17 / 17 of 20 |
+| mutmut score: unit / fuzz / whole suite (245 mutants) | 91.4 % / 82.0 % / 94.3 % (all 14 survivors are equivalent) |
 | Defects found and fixed | 2 in the CLI (stdin BOM kept; invalid UTF-8 on stdin silently replaced) |
 
 See `docs/evaluation.md` for where the AI helped and where it did not.
