@@ -1,0 +1,546 @@
+{
+  "budget": 300,
+  "runs": 5,
+  "mutants": [
+    {
+      "id": "M01",
+      "description": "START: comma adds ' ' instead of an empty cell",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 24
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 2
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 6
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 7
+        }
+      }
+    },
+    {
+      "id": "M02",
+      "description": "newline_width: CRLF counted as one char",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 63
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 118
+        }
+      }
+    },
+    {
+      "id": "M03",
+      "description": "newline_width: CR followed by CR treated as CRLF",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 63
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 118
+        }
+      }
+    },
+    {
+      "id": "M04",
+      "description": "UNQUOTED: quote accepted as data",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        }
+      }
+    },
+    {
+      "id": "M05",
+      "description": "QUOTED: escaped quote decodes to two quotes",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 36
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 10
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 31
+        }
+      }
+    },
+    {
+      "id": "M06",
+      "description": "QUOTED: escaped quote skips only one char",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 33
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 10
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 26
+        }
+      }
+    },
+    {
+      "id": "M07",
+      "description": "QUOTED: CRLF inside quotes loses the LF",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 79
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 25
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 60
+        }
+      }
+    },
+    {
+      "id": "M08",
+      "description": "QUOTED: CRLF inside quotes not counted as a line",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        }
+      }
+    },
+    {
+      "id": "M09",
+      "description": "AFTER_QUOTE: text after closing quote accepted",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 28
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 14
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 12
+        }
+      }
+    },
+    {
+      "id": "M10",
+      "description": "EOF: empty unterminated quote accepted",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 1,
+          "runs": 5,
+          "median_examples_to_kill": 56
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 15
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 24
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 53
+        }
+      }
+    },
+    {
+      "id": "M11",
+      "description": "EOF: final record kept only if row/field non-empty",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 5
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 15
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 47
+        }
+      }
+    },
+    {
+      "id": "M12",
+      "description": "empty input returns one empty row",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        }
+      }
+    },
+    {
+      "id": "M13",
+      "description": "START: comma advances column by 2",
+      "unit_tests_kill": false,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 2,
+          "runs": 5,
+          "median_examples_to_kill": 65.0
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 3,
+          "runs": 5,
+          "median_examples_to_kill": 217
+        }
+      }
+    },
+    {
+      "id": "M14",
+      "description": "UNQUOTED: comma does not clear the field",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 67
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 17
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 1
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 1
+        }
+      }
+    },
+    {
+      "id": "M15",
+      "description": "AFTER_QUOTE: comma does not clear the field",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 3,
+          "runs": 5,
+          "median_examples_to_kill": 108
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 8
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 9
+        }
+      }
+    },
+    {
+      "id": "M16",
+      "description": "QUOTED: quote+comma treated as an escape",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 72
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 8
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 9
+        }
+      }
+    },
+    {
+      "id": "M17",
+      "description": "START: CR at cell start is data",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 1,
+          "runs": 5,
+          "median_examples_to_kill": 124
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 6
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 18
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 31
+        }
+      }
+    },
+    {
+      "id": "M18",
+      "description": "UNQUOTED: CR is data",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 74
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 7
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 12
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 6
+        }
+      }
+    },
+    {
+      "id": "M19",
+      "description": "finish_record does not reset the state",
+      "unit_tests_kill": true,
+      "strategies": {
+        "random_text": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 2
+        },
+        "csv_alphabet": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 4
+        },
+        "seeds_only": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 1
+        },
+        "llm_seeded": {
+          "kills": 5,
+          "runs": 5,
+          "median_examples_to_kill": 1
+        }
+      }
+    },
+    {
+      "id": "M20",
+      "description": "START+other: record_started not set (likely equivalent)",
+      "unit_tests_kill": false,
+      "strategies": {
+        "random_text": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "csv_alphabet": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "seeds_only": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        },
+        "llm_seeded": {
+          "kills": 0,
+          "runs": 5,
+          "median_examples_to_kill": null
+        }
+      }
+    }
+  ]
+}

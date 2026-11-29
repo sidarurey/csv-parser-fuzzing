@@ -1,96 +1,595 @@
 {
-  "description": "Drafted test inputs from the prompt in seed_prompt.md. Kept cases are run as examples and checked against the written parser rules. Rejected cases remain here to make review decisions auditable.",
+  "description": "LLM-drafted fuzzing seeds (prompts in seed_prompt.md). Every candidate is checked by ai/review_seeds.py against the written parser rules (docs/requirements.md) and against Python's csv module, then a human decision is recorded: kept seeds become Hypothesis examples and mutation bases; rejected and ambiguous ones stay here so the review is auditable.",
   "seeds": [
     {
       "name": "quoted comma",
       "input": "name,note\nAda,\"blue, green\"\n",
-      "expected": [["name", "note"], ["Ada", "blue, green"]],
+      "expected": [
+        [
+          "name",
+          "note"
+        ],
+        [
+          "Ada",
+          "blue, green"
+        ]
+      ],
       "decision": "kept",
-      "review": "A comma inside a quoted field is data."
+      "review": "A comma inside a quoted field is data.",
+      "round": 1
     },
     {
       "name": "doubled quote",
       "input": "id,quote\n1,\"She said \"\"go\"\"\"\n",
-      "expected": [["id", "quote"], ["1", "She said \"go\""]],
+      "expected": [
+        [
+          "id",
+          "quote"
+        ],
+        [
+          "1",
+          "She said \"go\""
+        ]
+      ],
       "decision": "kept",
-      "review": "A doubled quote decodes to one quote."
+      "review": "A doubled quote decodes to one quote.",
+      "round": 1
     },
     {
       "name": "CRLF records",
       "input": "a,b\r\n1,2\r\n",
-      "expected": [["a", "b"], ["1", "2"]],
+      "expected": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "1",
+          "2"
+        ]
+      ],
       "decision": "kept",
-      "review": "CRLF is treated as one record separator."
+      "review": "CRLF is treated as one record separator.",
+      "round": 1
     },
     {
       "name": "trailing empty cell",
       "input": "a,b\n1,\n",
-      "expected": [["a", "b"], ["1", ""]],
+      "expected": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "1",
+          ""
+        ]
+      ],
       "decision": "kept",
-      "review": "The final comma creates an empty second cell."
+      "review": "The final comma creates an empty second cell.",
+      "round": 1
     },
     {
       "name": "empty cells around delimiter",
       "input": ",x\n,y\n",
-      "expected": [["", "x"], ["", "y"]],
+      "expected": [
+        [
+          "",
+          "x"
+        ],
+        [
+          "",
+          "y"
+        ]
+      ],
       "decision": "kept",
-      "review": "Leading empty cells are retained."
+      "review": "Leading empty cells are retained.",
+      "round": 1
     },
     {
       "name": "quoted embedded LF",
       "input": "\"multi\nline\",x\n",
-      "expected": [["multi\nline", "x"]],
+      "expected": [
+        [
+          "multi\nline",
+          "x"
+        ]
+      ],
       "decision": "kept",
-      "review": "A line feed inside quotes stays in the value."
+      "review": "A line feed inside quotes stays in the value.",
+      "round": 1
     },
     {
       "name": "all-empty row",
       "input": ",,\n",
-      "expected": [["", "", ""]],
+      "expected": [
+        [
+          "",
+          "",
+          ""
+        ]
+      ],
       "decision": "kept",
-      "review": "Adjacent separators create distinct empty cells."
+      "review": "Adjacent separators create distinct empty cells.",
+      "round": 1
     },
     {
       "name": "Unicode content",
       "input": "şehir,not\nİzmir,çağrı\n",
-      "expected": [["şehir", "not"], ["İzmir", "çağrı"]],
+      "expected": [
+        [
+          "şehir",
+          "not"
+        ],
+        [
+          "İzmir",
+          "çağrı"
+        ]
+      ],
       "decision": "kept",
-      "review": "Unicode code points are preserved without normalization."
+      "review": "Unicode code points are preserved without normalization.",
+      "round": 1
     },
     {
       "name": "quoted empty value",
       "input": "\"\"",
-      "expected": [[""]],
+      "expected": [
+        [
+          ""
+        ]
+      ],
       "decision": "kept",
-      "review": "A quoted empty field is one cell, unlike empty input."
+      "review": "A quoted empty field is one cell, unlike empty input.",
+      "round": 1
     },
     {
       "name": "no final record separator",
       "input": "last,value",
-      "expected": [["last", "value"]],
+      "expected": [
+        [
+          "last",
+          "value"
+        ]
+      ],
       "decision": "kept",
-      "review": "End of input terminates the last record."
+      "review": "End of input terminates the last record.",
+      "round": 1
     },
     {
       "name": "blank physical line",
       "input": "\n",
-      "expected": [[""]],
+      "expected": [
+        [
+          ""
+        ]
+      ],
       "decision": "kept",
-      "review": "The specified blank-line rule produces a one-cell row."
+      "review": "The specified blank-line rule produces a one-cell row.",
+      "round": 1
     },
     {
       "name": "quote inside unquoted text",
       "input": "a\"b,c",
-      "expected": [["a\"b", "c"]],
+      "expected": [
+        [
+          "a\"b",
+          "c"
+        ]
+      ],
       "decision": "rejected",
-      "review": "The generated expectation treated a quote as ordinary text. The parser requirement only permits a quote at the beginning of a quoted field, so this must raise CSVParseError."
+      "review": "The generated expectation treated a quote as ordinary text. The parser requirement only permits a quote at the beginning of a quoted field, so this must raise CSVParseError.",
+      "round": 1,
+      "correct_error": "quote inside an unquoted field"
     },
     {
       "name": "text after closing quote",
       "input": "\"value\" tail,next",
-      "expected": [["value tail", "next"]],
+      "expected": [
+        [
+          "value tail",
+          "next"
+        ]
+      ],
       "decision": "rejected",
-      "review": "This expectation silently absorbed text after the closing quote. The strict grammar rejects that character instead of trimming or merging it."
+      "review": "This expectation silently absorbed text after the closing quote. The strict grammar rejects that character instead of trimming or merging it.",
+      "round": 1,
+      "correct_error": "unexpected character after a closing quote"
+    },
+    {
+      "name": "quoted cell that is only a comma",
+      "round": 2,
+      "input": "\",\"",
+      "expected": [
+        [
+          ","
+        ]
+      ],
+      "decision": "kept",
+      "review": "R2: a quoted comma is data."
+    },
+    {
+      "name": "escaped quote at end of quoted cell",
+      "round": 2,
+      "input": "\"end\"\"\"",
+      "expected": [
+        [
+          "end\""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R3: the doubled quote before the closing quote is one quote."
+    },
+    {
+      "name": "bare CR inside quotes",
+      "round": 2,
+      "input": "\"a\rb\"",
+      "expected": [
+        [
+          "a\rb"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R2/R4: a lone CR inside quotes is data and is preserved as CR."
+    },
+    {
+      "name": "CRLF blank line between records",
+      "round": 2,
+      "input": "a\r\n\r\nb",
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          ""
+        ],
+        [
+          "b"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R4/R6: an empty CRLF line is one blank record."
+    },
+    {
+      "name": "two final LFs",
+      "round": 2,
+      "input": "a\n\n",
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          ""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R6: the second LF ends a blank line; only the very last separator adds nothing."
+    },
+    {
+      "name": "tab is data",
+      "round": 2,
+      "input": "a\tb,c",
+      "expected": [
+        [
+          "a\tb",
+          "c"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R1/R5: only the comma separates cells."
+    },
+    {
+      "name": "semicolon is not a separator",
+      "round": 2,
+      "input": "a;b",
+      "expected": [
+        [
+          "a;b"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R1: semicolon-separated files are out of scope; the text is one cell."
+    },
+    {
+      "name": "space before opening quote",
+      "round": 2,
+      "input": " \"a\"",
+      "expected_error": "quote inside an unquoted field",
+      "decision": "kept",
+      "review": "R7: the space starts an unquoted cell, so the quote is inside it."
+    },
+    {
+      "name": "space after closing quote",
+      "round": 2,
+      "input": "\"a\" ,b",
+      "expected_error": "unexpected character after a closing quote",
+      "decision": "kept",
+      "review": "R7: no character other than comma or newline may follow a closing quote."
+    },
+    {
+      "name": "emoji and skin-tone modifier",
+      "round": 2,
+      "input": "😀,\"👍🏽\"",
+      "expected": [
+        [
+          "😀",
+          "👍🏽"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R5: code points are copied unchanged, including a modifier sequence."
+    },
+    {
+      "name": "combining accent not normalized",
+      "round": 2,
+      "input": "é",
+      "expected": [
+        [
+          "é"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R5: no Unicode normalization (NFC would give a different string)."
+    },
+    {
+      "name": "NUL character is data",
+      "round": 2,
+      "input": "a\u0000b",
+      "expected": [
+        [
+          "a\u0000b"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R5: NUL is an ordinary character for this parser."
+    },
+    {
+      "name": "byte-order mark at start of string",
+      "round": 2,
+      "input": "﻿a,b",
+      "expected": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "decision": "rejected",
+      "review": "WRONG expectation. The LLM assumed the parser strips a leading U+FEFF. The written rules say every character is data (R5); only the CLI removes a BOM while decoding bytes (R9). Accepting this seed would have pushed BOM handling into the wrong layer. The correct behaviour is covered by tests/test_cli.py::test_D1_to_D4 (BOM cases) and the parser boundary in tests/test_seed_corpus.py.",
+      "correct_expected": [
+        [
+          "﻿a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "unterminated quote across newline",
+      "round": 2,
+      "input": "\"a\nb",
+      "expected_error": "unterminated quoted field",
+      "decision": "kept",
+      "review": "R7: end of input inside quotes is an error, even after a newline."
+    },
+    {
+      "name": "lone quote",
+      "round": 2,
+      "input": "\"",
+      "expected_error": "unterminated quoted field",
+      "decision": "kept",
+      "review": "R7 boundary: the shortest unterminated input."
+    },
+    {
+      "name": "mixed quoted cells with CRLF",
+      "round": 2,
+      "input": "\"x\",y\r\nz,\"w\"",
+      "expected": [
+        [
+          "x",
+          "y"
+        ],
+        [
+          "z",
+          "w"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R2/R4: quoted and unquoted cells can be mixed across CRLF records."
+    },
+    {
+      "name": "Unicode line separator is not a record separator",
+      "round": 2,
+      "input": "a b",
+      "expected": [
+        [
+          "a b"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R4: only LF, CR and CRLF end records. str.splitlines() would wrongly split here."
+    },
+    {
+      "name": "vertical tab is data",
+      "round": 2,
+      "input": "a\u000bb",
+      "expected": [
+        [
+          "a\u000bb"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R4/R5: VT is not a record separator (str.splitlines() treats it as one)."
+    },
+    {
+      "name": "fifty separators",
+      "round": 2,
+      "input": ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+      "expected": [
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R1: n commas make n+1 empty cells."
+    },
+    {
+      "name": "undoubled quote inside quoted cell",
+      "round": 2,
+      "input": "\"a\"b\"",
+      "expected_error": "unexpected character after a closing quote",
+      "decision": "kept",
+      "review": "R7: the second quote closes the cell; b after it is an error."
+    },
+    {
+      "name": "cell of two escaped quotes",
+      "round": 2,
+      "input": "\"\"\"\"\"\"",
+      "expected": [
+        [
+          "\"\""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R3: four inner quotes decode to two."
+    },
+    {
+      "name": "quoted CRLF then empty cell",
+      "round": 2,
+      "input": "\"\r\n\",",
+      "expected": [
+        [
+          "\r\n",
+          ""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R2/R1: a quoted CRLF is kept as two characters; the comma adds an empty cell."
+    },
+    {
+      "name": "CR after closing quote at end",
+      "round": 2,
+      "input": "\"a\"\r",
+      "expected": [
+        [
+          "a"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R4/R6: a final CR adds no record."
+    },
+    {
+      "name": "duplicate header names",
+      "round": 2,
+      "input": "id,id\n1,2",
+      "expected": [
+        [
+          "id",
+          "id"
+        ],
+        [
+          "1",
+          "2"
+        ]
+      ],
+      "decision": "kept",
+      "review": "Header detection is out of scope; both rows are plain data."
+    },
+    {
+      "name": "typographic quotes are data",
+      "round": 2,
+      "input": "“a,b”",
+      "expected": [
+        [
+          "“a",
+          "b”"
+        ]
+      ],
+      "decision": "kept",
+      "review": "R2: only U+0022 is a quote character; curly quotes are data."
+    },
+    {
+      "name": "quote after Turkish letter",
+      "round": 2,
+      "input": "ğ\"",
+      "expected_error": "quote inside an unquoted field",
+      "decision": "kept",
+      "review": "R7: kept although stdlib csv accepts it (documented deviation 2). The column counts code points, not bytes."
+    },
+    {
+      "name": "quoted cell followed by blank line",
+      "round": 2,
+      "input": "\"a\"\n\n",
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          ""
+        ]
+      ],
+      "decision": "kept",
+      "review": "R6: kept although stdlib csv skips blank lines (documented deviation 1)."
+    },
+    {
+      "name": "unquoted spaces only",
+      "round": 2,
+      "input": "  ,  ",
+      "expected": [
+        [
+          "  ",
+          "  "
+        ]
+      ],
+      "decision": "kept",
+      "review": "R5: whitespace-only cells are not trimmed."
     }
   ]
 }

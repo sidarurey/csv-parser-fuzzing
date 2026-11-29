@@ -1,82 +1,109 @@
-# CSV Guard: CSV Parser Testing Project
+# CSV Guard: a strict CSV parser with an LLM-seeded fuzzing test suite
 
-This CMPE 411 project implements a small strict CSV parser and evaluates its
-behavior with unit, command-line integration, and Hypothesis property tests.
-The assigned topic is 44: “A CSV or JSON parser (yours or open source),” with
-LLM-seeded fuzzing as the AI element.
+CMPE 411 (AI-Driven Software Testing and Quality Assurance), İstanbul Bilgi
+University, Fall 2026. Topic 44: *A CSV or JSON parser (yours or open
+source)*. AI element: **H, fuzzing with Hypothesis seeded by LLM-generated
+inputs**.
 
-## Requirements
+- Application under test: `csvguard`, a small strict CSV parser (state machine) and its command-line tool.
+- 137 automated tests at three levels: unit, integration (CLI subprocess), and property/fuzz.
+- Four test design techniques: equivalence partitioning, boundary values, state transition, decision table.
+- AI element validated with seed review and mutation analysis (20 mutants, 4 input strategies).
 
-- Python 3.10 or newer
-- `pytest` and `hypothesis` (listed in `requirements.txt`)
+## Install and run (under 5 minutes)
 
-## Install and run
-
-From this folder, install the two test dependencies and run the complete suite:
+Requires Python 3.10 or newer.
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m pytest -q
+pytest
 ```
 
-The command runs unit tests for the parser, CLI integration tests, and two
-Hypothesis properties. The Hypothesis tests use deterministic settings and a
-reviewed set of LLM-generated examples; one property also compares generated
-round trips with Python's standard `csv` module.
+Expected result: `137 passed` in about 2 seconds. Useful variants:
+
+```bash
+pytest -m unit                      # 114 unit tests (EP, BVA, state transitions, seed corpus)
+pytest -m integration               # 17 CLI tests
+pytest -m fuzz                      # 6 Hypothesis properties, 300 examples each
+pytest --cov --cov-report=term      # branch coverage (parser 100 %)
+HYPOTHESIS_PROFILE=thorough pytest -m fuzz   # 5,000 examples per property (~15 s)
+```
+
+## Reproduce the AI evaluation
+
+```bash
+python ai/review_seeds.py          # LLM expectation vs rules vs stdlib csv, per seed
+python tools/evaluate.py           # mutation analysis, writes docs/evaluation_results.md (~25 s, deterministic)
+python tools/differential_campaign.py   # 30,000 inputs vs stdlib csv (~10 s)
+```
+
+Rebuild the report (optional; needs `pip install -r report/requirements.txt`
+and LibreOffice or Word for the PDF):
+
+```bash
+python report/make_chart.py && python report/build_report.py
+soffice --headless --convert-to pdf --outdir report report/CMPE411_Report_SidarUrey.docx
+```
 
 ## Use the parser
 
-Read a file and print parsed rows as JSON:
-
 ```bash
 python -m csvguard examples/contacts.csv
-```
-
-Or read from standard input:
-
-```bash
 printf 'name,note\nAda,"likes, tea"\n' | python -m csvguard --compact
 ```
 
-Malformed quoting returns exit status 2 and a line/column message on standard
-error. UTF-8 files with a leading byte-order mark are accepted by the CLI.
-
-## Parser contract
-
-- Commas separate cells. Double quotes may wrap a cell; doubled quotes inside
-  a quoted cell decode to one quote.
-- LF, CRLF, and CR separate records outside quoted cells. Newlines inside a
-  quoted cell are preserved.
-- Whitespace is data and is not trimmed. Header detection and type conversion
-  are outside scope.
-- Empty input produces no records. A blank physical line produces one empty
-  cell. A final record separator does not add another record.
-- Quotes inside unquoted cells, unterminated quoted cells, and non-separator
-  characters after a closing quote raise `CSVParseError`.
-
-## Test design and AI evidence
-
-`tests/test_parser.py` applies equivalence partitioning to empty, unquoted,
-quoted, and malformed input, and boundary-value analysis to empty cells,
-adjacent delimiters, record endings, and quote boundaries. `tests/test_cli.py`
-checks file, stdin, and error behavior at the integration level.
-
-The prompt and reviewed seed decisions are in `ai/seed_prompt.md` and
-`ai/seed_corpus.json`. The seed corpus contains 11 kept inputs and 2 rejected
-expectations. The property suite draws from the kept seeds as well as arbitrary
-Unicode text, and generates tables to round-trip against the standard library.
-The report records the actual test run and the limitations of this approach.
-
-## Project files
-
-```text
-csvguard/                 parser and CLI
-tests/                    unit, property, and integration tests
-ai/                       generation prompt and reviewed seed corpus
-examples/                 sample CSV input
+```python
+from csvguard import parse_csv, CSVParseError
+parse_csv('a,"b,c"\n')   # [['a', 'b,c']]
 ```
 
-The course report is provided separately with the submission package.
+Malformed CSV, invalid UTF-8 or a missing file print `csvguard: <reason>` on
+standard error and exit with status 2. A leading UTF-8 byte-order mark is
+removed for both files and standard input.
 
-This project is for testing education. It does not attempt to cover every CSV
-variant, resource limit, or spreadsheet-specific convention.
+## Parser contract (short form, full list in `docs/requirements.md`)
+
+- R1 commas separate cells · R2 double quotes wrap a cell · R3 `""` inside quotes is one quote
+- R4 LF, CRLF and CR end a record · R5 everything else is data (no trimming, no types, no header)
+- R6 empty input → no rows; blank line → one empty cell; final separator adds nothing
+- R7 malformed quoting → `CSVParseError` with line and column · R8 only `str` input · R9 CLI behaviour
+
+## Project structure
+
+```text
+csvguard/          parser.py (state machine), __main__.py (CLI)
+tests/             test_parser.py            unit: equivalence partitions + boundary values
+                   test_state_transitions.py unit: all 19 feasible transitions + 1 infeasible
+                   test_seed_corpus.py       unit: reviewed LLM seeds (kept and rejected)
+                   test_cli.py               integration: decision table D1-D9, real subprocess
+                   test_cli_inprocess.py     integration: same CLI in-process, for coverage
+                   test_fuzz.py              fuzz: 6 Hypothesis properties with LLM-seeded inputs
+fuzzing/           strategies.py (random, CSV alphabet, seeds, LLM-seeded mutation), oracles.py
+ai/                seed_prompt.md (prompts, models), seed_corpus.json (41 seeds + decisions),
+                   review_seeds.py, review_report.md
+tools/             evaluate.py (mutation analysis), differential_campaign.py (long stdlib comparison)
+docs/              requirements, test design, traceability, evaluation and raw results
+report/            course report (DOCX and PDF)
+.github/workflows/ CI: tests on Python 3.10-3.14 and ruff lint on every push
+```
+
+## Results in one table
+
+| Measure | Value |
+|---|---|
+| Tests (unit / integration / fuzz) | 114 / 17 / 6 = 137, all passing |
+| Branch coverage | parser.py 100 %, CLI 94 % (only the `__main__` guard is unmeasured) |
+| LLM seed candidates | 41 (38 kept, 3 rejected: wrong expectations) |
+| Mutants killed: unit tests / random fuzz / CSV-alphabet fuzz / LLM-seeded fuzz | 19 / 7 / 17 / 17 of 20 |
+| Defects found and fixed | 2 in the CLI (stdin BOM kept; invalid UTF-8 on stdin silently replaced) |
+
+See `docs/evaluation.md` for where the AI helped and where it did not.
+
+## AI tools used
+
+Declared in the report, section 9: Codex assistant (seed round 1) and Claude
+Opus 5.5 in Claude Code (seed round 2, test and tool code review and
+restructuring, documentation drafting). All AI output was reviewed; the
+validation method is described in `docs/evaluation.md`.

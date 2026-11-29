@@ -1,0 +1,37 @@
+[project]
+name = "csvguard"
+version = "1.1.0"
+description = "A small strict CSV parser with an LLM-seeded Hypothesis fuzzing test suite (CMPE 411, topic 44)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+# Lets a bare `pytest` find the csvguard package without installing it.
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: parser unit tests (equivalence partitions, boundary values, state transitions)",
+    "integration: command-line tests that start the program in a subprocess",
+    "fuzz: Hypothesis property and fuzz tests (random and LLM-seeded inputs)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["csvguard"]
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.ruff]
+line-length = 120
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Data tables (mutants, report text) read better on one line each.
+"tools/evaluate.py" = ["E501", "E702"]
+"report/*.py" = ["E501", "E702"]
+"tests/test_cli_inprocess.py" = ["E702"]

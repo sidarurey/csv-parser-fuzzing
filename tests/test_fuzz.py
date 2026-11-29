@@ -1,0 +1,79 @@
+"""Hypothesis fuzz and property tests -- the AI element in the test suite.
+
+Inputs come from the `llm_seeded` strategy: a reviewed LLM seed plus random
+mutations (fuzzing/strategies.py). Every kept seed is also run unchanged as an
+explicit @example. Oracles (fuzzing/oracles.py) decide pass/fail, so the
+fuzzer can find wrong answers, not only crashes.
+
+Settings are deterministic (derandomize=True, no example database) so the
+suite gives the same result on every machine (profiles in tests/conftest.py).
+Set HYPOTHESIS_PROFILE=thorough for 5,000 examples per property.
+"""
+
+import csv
+import io
+
+import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
+
+from csvguard import parse_csv
+from fuzzing import oracles
+from fuzzing.strategies import csv_tables, kept_seed_inputs, llm_seeded, random_text
+
+pytestmark = pytest.mark.fuzz
+
+FUZZ_INPUTS = st.one_of(llm_seeded, random_text)
+
+
+def with_seed_examples(test):
+    """Attach every kept LLM seed as an exact Hypothesis example."""
+    for seed_input in kept_seed_inputs():
+        test = example(source=seed_input)(test)
+    return test
+
+
+@given(source=FUZZ_INPUTS)
+@with_seed_examples
+def test_F1_only_csv_parse_error_and_well_typed_rows(source):
+    """R7/R8: no crash other than CSVParseError; rows are non-empty lists of str."""
+    oracles.check_types(parse_csv, source)
+
+
+@given(source=FUZZ_INPUTS)
+@with_seed_examples
+def test_F2_differential_against_stdlib_csv(source):
+    """R1-R4, R7: same rows and same accept/reject as csv.reader(strict=True),
+    except for the two documented deviations (blank lines, quote in unquoted cell)."""
+    oracles.check_differential(parse_csv, source)
+
+
+@given(source=FUZZ_INPUTS)
+@with_seed_examples
+def test_F3_round_trip_through_csv_writer(source):
+    """R2/R3: rows written back by csv.writer parse to the same rows."""
+    oracles.check_round_trip(parse_csv, source)
+
+
+@given(source=FUZZ_INPUTS)
+@with_seed_examples
+def test_F4_metamorphic_final_newline_is_neutral(source):
+    """R6: adding one final LF to accepted input does not change the rows."""
+    oracles.check_final_newline_is_neutral(parse_csv, source)
+
+
+@given(source=FUZZ_INPUTS)
+@with_seed_examples
+def test_F5_error_location_lies_inside_the_input(source):
+    """R7: reported line and column are 1-based and inside the input."""
+    oracles.check_error_location(parse_csv, source)
+
+
+@given(rows=csv_tables())
+def test_F6_generated_tables_round_trip_like_stdlib(rows):
+    """R1-R3: any table serialized by csv.writer is parsed back exactly."""
+    buffer = io.StringIO(newline="")
+    csv.writer(buffer, lineterminator="\n").writerows(rows)
+    source = buffer.getvalue()
+    assert parse_csv(source) == rows
+    assert list(csv.reader(io.StringIO(source, newline=""), strict=True)) == rows

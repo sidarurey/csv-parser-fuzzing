@@ -1,0 +1,20 @@
+digraph pipeline {
+  rankdir=TB; dpi=200; nodesep=0.5; ranksep=0.35; size="9,5";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#EEF1F7", color="#14213D"];
+  edge [color="#14213D", fontname="Helvetica", fontsize=8];
+  rules [label="Written rules\nR1-R8"];
+  llm [label="LLM\n(prompt in\nai/seed_prompt.md)", fillcolor="#F8E1D6", color="#B34A18"];
+  cand [label="41 candidate\ninputs +\nexpectations"];
+  review [label="review_seeds.py\nparser vs LLM\nvs stdlib csv"];
+  human [label="Human\ndecision\n38 kept / 3 rejected", fillcolor="#FFF4D6"];
+  corpus [label="seed_corpus.json"];
+  fuzz [label="Hypothesis\nllm_seeded strategy\n(seed + mutations)"];
+  oracle [label="Oracles F1-F6\n(differential, round trip,\nmetamorphic, location)"];
+  mut [label="tools/evaluate.py\n20 mutants x 4 strategies"];
+  {rank=same; rules; llm; cand;}
+  {rank=same; human; review;}
+  {rank=same; corpus; fuzz;}
+  {rank=same; mut; oracle;}
+  rules -> llm; llm -> cand -> review -> human -> corpus -> fuzz -> oracle;
+  oracle -> mut [style=dashed, label="validation"];
+}

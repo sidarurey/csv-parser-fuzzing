@@ -1,0 +1,24 @@
+digraph parser {
+  rankdir=LR; bgcolor="white"; dpi=200;
+  node [shape=circle, fontname="Helvetica", fontsize=11, style=filled, fillcolor="#EEF1F7", color="#14213D", width=1.1, fixedsize=true];
+  edge [fontname="Helvetica", fontsize=9, color="#14213D"];
+  start [shape=point, width=0.12];
+  ERROR [shape=doublecircle, fillcolor="#F8E1D6", color="#B34A18", fontcolor="#B34A18", width=0.9];
+  DONE [shape=doublecircle, fillcolor="#E3F1E3", color="#2E7D32", width=0.9];
+  start -> START;
+  START -> START [label="T01 comma\nT03 newline"];
+  START -> QUOTED [label="T02 quote"];
+  START -> UNQUOTED [label="T04 other"];
+  START -> DONE [label="T05 EOF"];
+  UNQUOTED -> START [label="T06 comma\nT08 newline"];
+  UNQUOTED -> UNQUOTED [label="T09 other"];
+  UNQUOTED -> ERROR [label="T07 quote", color="#B34A18", fontcolor="#B34A18"];
+  UNQUOTED -> DONE [label="T10 EOF"];
+  QUOTED -> QUOTED [label="T11 quote+quote\nT13 comma  T14 newline\nT15 other"];
+  QUOTED -> AFTER_QUOTE [label="T12 quote"];
+  QUOTED -> ERROR [label="T16 EOF", color="#B34A18", fontcolor="#B34A18"];
+  AFTER_QUOTE [label="AFTER_\nQUOTE"];
+  AFTER_QUOTE -> START [label="T17 comma\nT18 newline"];
+  AFTER_QUOTE -> ERROR [label="T19 other", color="#B34A18", fontcolor="#B34A18"];
+  AFTER_QUOTE -> DONE [label="T20 EOF"];
+}
