@@ -1,10 +1,5 @@
 # CSV Guard: a strict CSV parser with an LLM-seeded fuzzing test suite
 
-CMPE 411 (AI-Driven Software Testing and Quality Assurance), İstanbul Bilgi
-University, Fall 2026. Topic 44: *A CSV or JSON parser (yours or open
-source)*. AI element: **H, fuzzing with Hypothesis seeded by LLM-generated
-inputs**.
-
 - Application under test: `csvguard`, a small strict CSV parser (state machine) and its command-line tool.
 - 148 automated tests at three levels: unit, integration (CLI subprocess), and property/fuzz.
 - Four test design techniques: equivalence partitioning, boundary values, state transition, decision table.
@@ -109,3 +104,10 @@ Declared in the report, section 9: Codex assistant (seed round 1) and Claude
 Opus 5.5 in Claude Code (seed round 2, test and tool code review and
 restructuring, documentation drafting). All AI output was reviewed; the
 validation method is described in `docs/evaluation.md`.
+
+## Background
+
+CMPE 411 (AI-Driven Software Testing and Quality Assurance), İstanbul Bilgi
+University, Fall 2026. Topic 44: *A CSV or JSON parser (yours or open
+source)*. AI element: **H, fuzzing with Hypothesis seeded by LLM-generated
+inputs**.
