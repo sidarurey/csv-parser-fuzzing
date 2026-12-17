@@ -1,5 +1,7 @@
 # CSV Guard: a strict CSV parser with an LLM-seeded fuzzing test suite
 
+[![tests](https://github.com/sidarurey/csv-parser-fuzzing/actions/workflows/tests.yml/badge.svg)](https://github.com/sidarurey/csv-parser-fuzzing/actions/workflows/tests.yml)
+
 - Application under test: `csvguard`, a small strict CSV parser (state machine) and its command-line tool.
 - 148 automated tests at three levels: unit, integration (CLI subprocess), and property/fuzz.
 - Four test design techniques: equivalence partitioning, boundary values, state transition, decision table.
